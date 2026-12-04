@@ -8,6 +8,7 @@
   />
   <router-view />
   <FloatButton />
+  <AppUpdateDialog />
 </template>
 
 <script lang="ts" setup>
@@ -20,6 +21,7 @@
   import Base from '@/core/Base'
   import { MessageSuccess } from '@/util/Element'
   import FloatButton from '@/components/FloatBtn/index.vue'
+  import AppUpdateDialog from '@/components/About/AppUpdateDialog.vue'
   import { AppModules } from '@/core/App'
   import VueSvg from '@/components/VueSvgIcon/svg.vue'
   import { Module } from '@/core/Module/Module'

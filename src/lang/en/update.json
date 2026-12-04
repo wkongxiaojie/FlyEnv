@@ -5,5 +5,14 @@
   "update-downloaded-message": "Ready to install...",
   "update-error-message": "Update Error",
   "view-update-log": "View Update Log",
-  "download-new-version": "Download New Version"
+  "download-new-version": "Download New Version",
+  "checking": "Checking for updates…",
+  "downloading": "Downloading the installer…",
+  "verifying": "Verifying the installer…",
+  "verified": "The installer is verified and ready.",
+  "installUpdate": "Install Update",
+  "closeToInstall": "FlyEnv is running. Close FlyEnv before starting the installer?",
+  "closeAndInstall": "Close and Install",
+  "closing": "Closing FlyEnv. The installer will start after FlyEnv exits.",
+  "dismiss": "Close"
 }

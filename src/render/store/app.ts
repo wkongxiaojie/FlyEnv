@@ -7,7 +7,8 @@ import { MessageError } from '@/util/Element'
 import type { AllAppModule } from '@/core/type'
 import { HostStore } from '@/components/Host/store'
 import type { AppServiceAliasItem } from '@shared/app'
-import { shell, app, dialog } from '@/util/NodeFn'
+import { shell, app } from '@/util/NodeFn'
+import { AppUpdate } from '@/components/About/AppUpdate'
 import {
   DEFAULT_WINDOWS_ELEVATION_METHOD,
   type WindowsElevationMethod
@@ -145,12 +146,6 @@ interface State {
   }
   currentPage: string
   floatBtnShow: boolean
-  appVersion: {
-    app: string
-    online: string
-    check: number
-    url: string
-  }
 }
 
 const state: State = {
@@ -188,13 +183,7 @@ const state: State = {
   versionInitiated: false,
   httpServeService: {},
   currentPage: '/startup-group',
-  floatBtnShow: true,
-  appVersion: {
-    app: '',
-    online: '',
-    check: 0,
-    url: ''
-  }
+  floatBtnShow: true
 }
 
 export const AppStore = defineStore('app', {
@@ -277,7 +266,7 @@ export const AppStore = defineStore('app', {
         })
         this.INIT_HTTP_SERVE(config.httpServe ?? [])
         if (this.config.setup?.autoCheck) {
-          this.checkUpdate(true)
+          AppUpdate.check(true)
         }
         resolve(true)
       })
@@ -313,50 +302,6 @@ export const AppStore = defineStore('app', {
           IPC.off(key)
         })
       }
-    },
-    checkUpdate(isAutoCheck?: boolean) {
-      IPC.send('app-fork:app', 'checkAppVersionUpdate').then((key: string, res: any) => {
-        IPC.off(key)
-        console.log('checkUpdate res: ', res)
-        if (res?.data?.app) {
-          this.appVersion = reactive(res.data)
-          if (!isAutoCheck || (isAutoCheck && this.appVersion.check > 0)) {
-            if (this.appVersion.check > 0) {
-              dialog
-                .showMessageBox({
-                  type: 'info',
-                  title: I18nT('update.checkForUpdates'),
-                  message: I18nT('update.update-available-message'),
-                  buttons: [
-                    I18nT('base.cancel'),
-                    I18nT('update.view-update-log'),
-                    I18nT('update.download-new-version')
-                  ],
-                  cancelId: 0,
-                  defaultId: 1
-                })
-                .then(({ response }) => {
-                  if (response === 1) {
-                    shell.openExternal('https://github.com/wkongxiaojie/FlyEnv/releases')
-                  } else if (response === 2) {
-                    shell.openExternal(this.appVersion.url)
-                  }
-                })
-            } else {
-              dialog
-                .showMessageBox({
-                  title: I18nT('update.checkForUpdates'),
-                  message: I18nT('update.update-not-available-message')
-                })
-                .catch()
-            }
-          }
-        } else {
-          if (!isAutoCheck) {
-            MessageError(res?.msg ?? I18nT('base.fail'))
-          }
-        }
-      })
     }
   }
 })

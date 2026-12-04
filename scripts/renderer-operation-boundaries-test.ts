@@ -47,6 +47,13 @@ const actualDirectIpcIndexPages = walk(componentsDir)
 
 assert.deepEqual(actualDirectIpcIndexPages, legacyDirectIpcIndexPages)
 
+const updateController = readFileSync(join(componentsDir, 'About/AppUpdate.ts'), 'utf-8')
+const updateDialog = readFileSync(join(componentsDir, 'About/AppUpdateDialog.vue'), 'utf-8')
+assert.match(updateController, /reactiveBind\(new AppUpdateController\(\)\)/)
+assert.match(updateController, /if \(response\.code === 200\)[\s\S]*?return[\s\S]*?IPC\.off\(key\)/)
+assert.match(updateController, /if \(this\.phase !== 'available'\) return/)
+assert.doesNotMatch(updateDialog, /from\s+['"]@\/util\/IPC['"]/)
+
 const startupGroupPageSource = readFileSync(
   join(componentsDir, 'StartupGroup', 'Index.vue'),
   'utf-8'

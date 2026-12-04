@@ -3,7 +3,16 @@
   "update-available-message": "發現新版本，是否現在更新？",
   "update-not-available-message": "已是最新版",
   "update-downloaded-message": "更新下載完成，應用程式將離開並開始更新...",
-  "update-error-message": "檢查更新失敗",
+  "update-error-message": "更新失敗",
   "view-update-log": "檢視更新日誌",
-  "download-new-version": "下載新版"
+  "download-new-version": "下載新版",
+  "checking": "正在檢查更新…",
+  "downloading": "正在下載安裝套件…",
+  "verifying": "正在驗證安裝套件…",
+  "verified": "安裝套件已驗證，可以安裝。",
+  "installUpdate": "安裝更新",
+  "closeToInstall": "FlyEnv 正在執行。是否關閉 FlyEnv 後啟動安裝程式？",
+  "closeAndInstall": "關閉並安裝",
+  "closing": "正在關閉 FlyEnv，結束後將啟動安裝程式。",
+  "dismiss": "關閉"
 }

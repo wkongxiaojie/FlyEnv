@@ -1,5 +1,6 @@
 import { ipcMain, shell, app } from 'electron'
 import { EventEmitter } from 'events'
+import { AppUpdateCommands, type AppUpdateCommand } from '@shared/AppUpdateProtocol'
 import { isMacOS, isWindows, isLinux } from '@shared/utils'
 import { execPromiseSudo } from '@shared/child-process'
 import AppHelper from './AppHelper'
@@ -112,6 +113,27 @@ export default class IPCHandler extends EventEmitter {
    */
   init() {
     ipcMain.on('command', (event, command, key, ...args) => {
+      if (Object.values(AppUpdateCommands).includes(command)) {
+        const window = this.deps.mainWindow
+        if (
+          window &&
+          !window.isDestroyed() &&
+          event.sender === window.webContents &&
+          event.senderFrame === event.sender.mainFrame
+        ) {
+          const request = command as AppUpdateCommand
+          this.deps.serverManager.setProxy()
+          import('./app-update')
+            .then(async ({ default: updater }) => {
+              const data = await updater.run(request, window, (progress) =>
+                this.sendToMainWindow(request, key, { code: 200, data: progress })
+              )
+              this.sendToMainWindow(request, key, { code: 0, data })
+            })
+            .catch((error) => this.sendRuntimeError(request, key, error))
+        }
+        return
+      }
       this.handleCommand(command, key, ...args)
     })
 

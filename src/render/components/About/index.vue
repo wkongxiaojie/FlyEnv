@@ -42,13 +42,12 @@
 
 <script setup lang="ts">
   import { ref, onMounted, onUnmounted } from 'vue'
-  import { AppStore } from '@/store/app'
+  import { AppUpdate } from './AppUpdate'
   import { app, shell } from '@/util/NodeFn'
   import IPC from '@/util/IPC'
   import { I18nT } from '@lang/index'
 
   const version = ref('')
-  const appStore = AppStore()
 
   const openUrl = (e: Event, url: string) => {
     e.preventDefault()
@@ -61,7 +60,7 @@
   }
 
   const checkUpdate = () => {
-    appStore.checkUpdate(false)
+    AppUpdate.check()
   }
   let times = 0
   let timer: any

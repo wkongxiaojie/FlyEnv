@@ -3,7 +3,16 @@
   "update-available-message": "发现新版本，是否现在更新？",
   "update-not-available-message": "已是最新版",
   "update-downloaded-message": "更新下载完成，应用程序将退出并开始更新...",
-  "update-error-message": "检查更新失败",
+  "update-error-message": "更新失败",
   "view-update-log": "查看更新日志",
-  "download-new-version": "下载新版"
+  "download-new-version": "下载新版",
+  "checking": "正在检查更新…",
+  "downloading": "正在下载安装包…",
+  "verifying": "正在校验安装包…",
+  "verified": "安装包已校验，可以安装。",
+  "installUpdate": "安装更新",
+  "closeToInstall": "FlyEnv 正在运行。是否关闭 FlyEnv 后启动安装程序？",
+  "closeAndInstall": "关闭并安装",
+  "closing": "正在关闭 FlyEnv，退出后将启动安装程序。",
+  "dismiss": "关闭"
 }
