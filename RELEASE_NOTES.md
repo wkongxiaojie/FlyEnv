@@ -2,6 +2,11 @@
 
 All notable changes to FlyEnv will be documented in this file.
 
+## [4.18.8] - 2026-12-04
+
+- Verify the last selected service executable at launch so individual sidebar switches can become available while installed versions are scanned in the background.
+- Scan the affected service when its saved executable cannot be verified, and preserve running service state when the scan completes.
+
 ## [4.18.7] - 2026-12-04
 
 - Download GitHub Release updates in FlyEnv and show progress without opening the browser.
