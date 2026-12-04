@@ -2,6 +2,10 @@
 
 All notable changes to FlyEnv will be documented in this file.
 
+## [4.18.10] - 2026-12-04
+
+- Open the verified update installer directly from FlyEnv. On Windows, the installer checks whether FlyEnv is running when installation starts.
+
 ## [4.18.9] - 2026-12-04
 
 - Fix Windows in-app updates so the installer launcher confirms it is ready before FlyEnv quits and opens the installer after FlyEnv has exited.
