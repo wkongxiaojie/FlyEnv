@@ -1,8 +1,8 @@
-version: 4.18.6
+version: 4.18.7
 files:
-  - url: FlyEnv-Setup-4.18.6.exe
-    sha512: m/zHAAMLup4L6YtrAk5/+SCMlQcxxCeHix0wLmJOopMXoWb9ELm2BNmnm+qfWehfTi6tiPv6uZa5SpJrYog3/Q==
-    size: 154182358
-path: FlyEnv-Setup-4.18.6.exe
-sha512: m/zHAAMLup4L6YtrAk5/+SCMlQcxxCeHix0wLmJOopMXoWb9ELm2BNmnm+qfWehfTi6tiPv6uZa5SpJrYog3/Q==
-releaseDate: '2026-12-04T12:52:09.708Z'
+  - url: FlyEnv-Setup-4.18.7.exe
+    sha512: +zcn7zlbWsGZ/Me4fdybcZYYEY9HQ6ETVIrmWKfxm8MWQ7wOKG1vDMmLs16pUNGfAK0MT2PmRH+pVnUP2HkUJg==
+    size: 154208370
+path: FlyEnv-Setup-4.18.7.exe
+sha512: +zcn7zlbWsGZ/Me4fdybcZYYEY9HQ6ETVIrmWKfxm8MWQ7wOKG1vDMmLs16pUNGfAK0MT2PmRH+pVnUP2HkUJg==
+releaseDate: '2026-12-04T13:29:21.128Z'
