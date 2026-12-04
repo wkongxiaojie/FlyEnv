@@ -1,4 +1,4 @@
-import { app, dialog, type BrowserWindow } from 'electron'
+import { app, dialog, shell, type BrowserWindow } from 'electron'
 import axios from 'axios'
 import YAML from 'yamljs'
 import { existsSync } from 'node:fs'
@@ -119,7 +119,12 @@ class AppUpdate {
       throw error
     }
 
-    await startInstallerAfterExit(downloaded.path)
+    try {
+      await startInstallerAfterExit(downloaded.path)
+    } catch (error) {
+      shell.showItemInFolder(downloaded.path)
+      throw error
+    }
     this.installationScheduled = true
     setImmediate(() => app.quit())
     return {}

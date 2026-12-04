@@ -11,7 +11,7 @@
   "verifying": "Verifying the installer…",
   "verified": "The installer is verified and ready.",
   "installUpdate": "Install Update",
-  "closeToInstall": "FlyEnv is running. Close FlyEnv before starting the installer?",
+  "closeToInstall": "Click Close and Install to quit FlyEnv and open the installer automatically.",
   "closeAndInstall": "Close and Install",
   "closing": "Closing FlyEnv. The installer will start after FlyEnv exits.",
   "dismiss": "Close"
