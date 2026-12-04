@@ -90,6 +90,7 @@ type SetupBase = Partial<
 
 type StateBase = SetupBase & {
   alias?: Record<string, AppServiceAliasItem[]>
+  excludeLocalVersion?: string[]
   common: {
     showItem: AppShowItem
   }

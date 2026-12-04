@@ -64,6 +64,7 @@ const startupGroupCardSource = readFileSync(
 )
 const serviceAsideSource = readFileSync(join(root, 'src/render/core/ASide.ts'), 'utf-8')
 assert.match(serviceAsideSource, /!module\.installedFetched/)
+assert.match(serviceAsideSource, /currentVersion\.value !== module\.verifiedStartupVersion/)
 assert.match(serviceAsideSource, /module\.installed\.some\(\(version\) => version\.running\)/)
 assert.doesNotMatch(serviceAsideSource, /appStore\.versionInitiated/)
 assert.match(startupGroupCardSource, /StartupGroupManager\.isMemberDisabled\(item\)/)

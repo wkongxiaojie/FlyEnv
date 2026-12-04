@@ -57,7 +57,7 @@ export const AsideSetup = (flag: AllAppModule) => {
   const serviceDisabled = computed(() => {
     const module = brewStore.module(flag)
     return (
-      !module.installedFetched ||
+      (!module.installedFetched && currentVersion.value !== module.verifiedStartupVersion) ||
       !currentVersion.value?.version ||
       module.starting ||
       module.installed.some((version) => version.running)

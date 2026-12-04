@@ -16,6 +16,7 @@ import { ensureDataDirectoryReady } from '@/core/DataDirectoryStartup'
 type ExtParamFn = (item: ModuleInstalledItem) => Promise<any>
 
 const FETCH_INSTALLED_TIMEOUT_MS = 60_000
+const STARTUP_VERSION_CHECK_TIMEOUT_MS = 1_500
 
 export class Module {
   typeFlag: AllAppModule = 'dns'
@@ -97,6 +98,106 @@ export class Module {
 
   private _fetchInstalledResolves: CallbackFn[] = []
   private _fetchInstalledTimer?: ReturnType<typeof setTimeout>
+  private startupVersionChecked = false
+  private startupVersion?: ModuleInstalledItem
+  private stopWatchingUnlistedVersion?: () => void
+
+  get verifiedStartupVersion() {
+    return this.startupVersion
+  }
+
+  private createInstalledItem(item: SoftInstalled): ModuleInstalledItem {
+    const installedItem = reactive(new ModuleInstalledItem(item)) as ModuleInstalledItem
+    installedItem.typeFlag = this.typeFlag
+    installedItem.start = installedItem.start.bind(installedItem)
+    installedItem.stop = installedItem.stop.bind(installedItem)
+    installedItem.setEnv = installedItem.setEnv.bind(installedItem)
+    installedItem._onStart = this.onItemStart
+    return installedItem
+  }
+
+  private async restoreStartupVersion() {
+    if (
+      this.startupVersionChecked ||
+      !this.isService ||
+      !this.isOnlyRunOne ||
+      this.installed.length
+    ) {
+      return
+    }
+    this.startupVersionChecked = true
+    const appStore = AppStore()
+    const current = appStore.config.server?.[this.typeFlag]?.current
+    const { version, path, bin, num } = current ?? {}
+    if (!version || !path || !bin || typeof num !== 'number' || current?.enable === false) return
+
+    const fileExists = await new Promise<boolean>((resolve) => {
+      const request = IPC.send('App-Node-FN', 'fs', 'stat', bin)
+      const finish = (exists: boolean) => {
+        clearTimeout(timer)
+        IPC.off(request.key)
+        resolve(exists)
+      }
+      const timer = setTimeout(() => finish(false), STARTUP_VERSION_CHECK_TIMEOUT_MS)
+      request.then((_key: string, stat: { isFile: boolean } | null) => {
+        finish(stat?.isFile === true)
+      })
+    })
+    const selected = appStore.config.server?.[this.typeFlag]?.current
+    if (
+      !fileExists ||
+      this.installedFetched ||
+      this.installed.length ||
+      selected?.version !== version ||
+      selected.path !== path ||
+      selected.bin !== bin ||
+      selected.enable === false ||
+      appStore.config.setup.excludeLocalVersion?.includes(`${this.typeFlag}-${version}`)
+    ) {
+      return
+    }
+
+    const startupVersion = this.createInstalledItem({
+      ...selected,
+      typeFlag: this.typeFlag,
+      version,
+      path,
+      bin,
+      num,
+      enable: true,
+      run: false,
+      running: false,
+      pid: undefined
+    })
+    this.startupVersion = startupVersion
+    this.installed.push(startupVersion)
+  }
+
+  private reconcileStartupVersion(items: ModuleInstalledItem[]) {
+    this.stopWatchingUnlistedVersion?.()
+    this.stopWatchingUnlistedVersion = undefined
+    const startupVersion = this.startupVersion
+    if (!startupVersion) return
+    if (items.includes(startupVersion) || (!startupVersion.run && !startupVersion.running)) {
+      this.startupVersion = undefined
+      return
+    }
+
+    // Keep the original item reachable until the service can be stopped.
+    items.push(startupVersion)
+    this.stopWatchingUnlistedVersion = watch(
+      () => startupVersion.run || startupVersion.running,
+      (active) => {
+        if (active) return
+        this.stopWatchingUnlistedVersion?.()
+        this.stopWatchingUnlistedVersion = undefined
+        this.startupVersion = undefined
+        this.installed = this.installed.filter((item) => item !== startupVersion)
+        syncStaticInstalledFlags(this.static, this.installed)
+        this.resetCurrentVersion(true)
+      }
+    )
+  }
 
   private _settleFetchInstalled(resolve: CallbackFn, fetched: boolean = true) {
     if (this._fetchInstalledTimer) {
@@ -157,19 +258,18 @@ export class Module {
           const copy: any = { ...item }
           delete copy?.run
           delete copy?.running
+          if (find.run || find.running) {
+            delete copy.pid
+            delete copy.bin
+          }
           Object.assign(find, copy)
           return find
         }
 
-        const installItem = reactive(new ModuleInstalledItem(item))
-        installItem.typeFlag = this.typeFlag
-        installItem.start = installItem.start.bind(installItem)
-        installItem.stop = installItem.stop.bind(installItem)
-        installItem.setEnv = installItem.setEnv.bind(installItem)
-        installItem._onStart = this.onItemStart
-        return installItem as any
+        return this.createInstalledItem(item)
       })
 
+    this.reconcileStartupVersion(installItems)
     this.installed.splice(0)
     this.installed.push(...installItems)
     syncStaticInstalledFlags(this.static, this.installed)
@@ -200,7 +300,6 @@ export class Module {
         return ready ? this.fetchInstalled(retryDataDirectory) : false
       })
     }
-    const appStore = AppStore()
     return new Promise((resolve) => {
       if (this.installedFetched) {
         this._fetchInstalledResolves.forEach((f) => f(true))
@@ -214,38 +313,49 @@ export class Module {
       }
       console.trace('fetchInstalled run: ', this.typeFlag)
       this.fetchInstalleding = true
-      const setup = JSON.parse(JSON.stringify(appStore.config.setup))
-      const request = IPC.send('app-fork:version', 'allInstalledVersions', [this.typeFlag], setup)
-      let settled = false
-      this._fetchInstalledTimer = setTimeout(() => {
-        if (settled) return
-        settled = true
-        IPC.off(request.key)
-        console.error(
-          `fetchInstalled timed out after ${FETCH_INSTALLED_TIMEOUT_MS}ms:`,
-          this.typeFlag
-        )
-        this._settleFetchInstalled(resolve, false)
-      }, FETCH_INSTALLED_TIMEOUT_MS)
-      request.then(async (key: string, res: any) => {
-        if (settled) return
-        IPC.off(key)
-        let fetched = false
-        try {
-          const versions: { [key in AppModuleEnum]: Array<SoftInstalled> } = res?.data ?? {}
-          if (Object.prototype.hasOwnProperty.call(versions, this.typeFlag)) {
-            await this.applyInstalledVersions(versions[this.typeFlag] ?? [])
-            fetched = true
-          }
-        } catch (error) {
-          console.error('fetchInstalled response error: ', error)
-        } finally {
-          if (!settled) {
-            settled = true
-            this._settleFetchInstalled(resolve, fetched)
-          }
+      this.restoreStartupVersion()
+        .catch((error) => console.error('Startup version check failed:', this.typeFlag, error))
+        .then(() => this.scanInstalled(resolve))
+        .catch((error) => {
+          console.error('Installed version scan failed:', this.typeFlag, error)
+          this._settleFetchInstalled(resolve, false)
+        })
+    })
+  }
+
+  private scanInstalled(resolve: CallbackFn) {
+    const appStore = AppStore()
+    const setup = JSON.parse(JSON.stringify(appStore.config.setup))
+    const request = IPC.send('app-fork:version', 'allInstalledVersions', [this.typeFlag], setup)
+    let settled = false
+    this._fetchInstalledTimer = setTimeout(() => {
+      if (settled) return
+      settled = true
+      IPC.off(request.key)
+      console.error(
+        `fetchInstalled timed out after ${FETCH_INSTALLED_TIMEOUT_MS}ms:`,
+        this.typeFlag
+      )
+      this._settleFetchInstalled(resolve, false)
+    }, FETCH_INSTALLED_TIMEOUT_MS)
+    request.then(async (key: string, res: any) => {
+      if (settled || res?.code === 200) return
+      IPC.off(key)
+      let fetched = false
+      try {
+        const versions: { [key in AppModuleEnum]: Array<SoftInstalled> } = res?.data ?? {}
+        if (Object.prototype.hasOwnProperty.call(versions, this.typeFlag)) {
+          await this.applyInstalledVersions(versions[this.typeFlag] ?? [])
+          fetched = true
         }
-      })
+      } catch (error) {
+        console.error('fetchInstalled response error: ', error)
+      } finally {
+        if (!settled) {
+          settled = true
+          this._settleFetchInstalled(resolve, fetched)
+        }
+      }
     })
   }
 
