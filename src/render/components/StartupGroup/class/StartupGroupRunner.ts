@@ -15,16 +15,33 @@ import type {
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : `${error}`)
 
 export class StartupGroupRunner implements StartupGroupRunnerContract {
-  executing = false
+  groupExecuting = false
   revision = 0
   private activeItems = new Set<string>()
+  private memberOperations = new Map<string, string>()
 
   constructor(
     private readonly getAdapter: (item: StartupGroupItem) => StartupGroupAdapter | undefined
   ) {}
 
-  get isExecuting() {
-    return this.executing
+  get executing() {
+    return this.groupExecuting || this.memberOperations.size > 0
+  }
+
+  private memberOperationKey(item: StartupGroupItem) {
+    if (item.type === 'language-project') return StartupGroup.itemKey(item)
+    return item.module === 'php-fpm' ? 'php' : item.module
+  }
+
+  isItemExecuting(item: StartupGroupItem) {
+    const key = StartupGroup.itemKey(item)
+    return (
+      this.activeItems.has(key) || this.memberOperations.get(this.memberOperationKey(item)) === key
+    )
+  }
+
+  isMemberBusy(item: StartupGroupItem) {
+    return this.groupExecuting || this.memberOperations.has(this.memberOperationKey(item))
   }
 
   private changed() {
@@ -38,7 +55,7 @@ export class StartupGroupRunner implements StartupGroupRunnerContract {
   }
 
   async getItemState(item: StartupGroupItem): Promise<StartupGroupMemberState> {
-    if (this.activeItems.has(StartupGroup.itemKey(item))) return 'executing'
+    if (this.isItemExecuting(item)) return 'executing'
     try {
       const adapter = await this.resolveItem(item)
       return adapter ? await adapter.getState(item) : 'invalid'
@@ -111,7 +128,7 @@ export class StartupGroupRunner implements StartupGroupRunnerContract {
     action: StartupGroupRunAction
   ): Promise<StartupGroupRunResult> {
     if (this.executing) throw new Error('Startup group runner is already executing')
-    this.executing = true
+    this.groupExecuting = true
     this.changed()
     const members: StartupGroupRunMemberResult[] = []
     const items = action === 'start' ? group.items : [...group.items].reverse()
@@ -122,46 +139,56 @@ export class StartupGroupRunner implements StartupGroupRunnerContract {
           members.push({ item, outcome: 'not-run' })
           continue
         }
-        let active = false
-        try {
-          const adapter = await this.resolveItem(item)
-          if (!adapter) {
-            members.push({ item, outcome: 'invalid' })
-            continue
-          }
-          const state = await adapter.getState(item)
-          if (
-            state === 'executing' ||
-            (action === 'start' && state === 'running') ||
-            (action === 'stop' && state === 'stopped')
-          ) {
-            members.push({ item, outcome: 'skipped' })
-            continue
-          }
-          this.activeItems.add(StartupGroup.itemKey(item))
-          active = true
-          this.changed()
-          if (action === 'start') {
-            await adapter.start(item)
-            members.push({ item, outcome: 'started' })
-          } else {
-            await adapter.stop(item)
-            members.push({ item, outcome: 'stopped' })
-          }
-        } catch (error) {
-          members.push({ item, outcome: 'failed', error: errorMessage(error) })
-          if (action === 'start') startFailed = true
-        } finally {
-          if (active) {
-            this.activeItems.delete(StartupGroup.itemKey(item))
-            this.changed()
-          }
-        }
+        const member = await this.runItem(item, action)
+        members.push(member)
+        startFailed = action === 'start' && member.outcome === 'failed'
       }
     } finally {
-      this.executing = false
+      this.groupExecuting = false
       this.changed()
     }
     return { action, members }
+  }
+
+  async runMember(item: StartupGroupItem, action: StartupGroupRunAction) {
+    if (this.isMemberBusy(item)) return undefined
+    const member = { ...item }
+    const operationKey = this.memberOperationKey(member)
+    this.memberOperations.set(operationKey, StartupGroup.itemKey(member))
+    this.changed()
+    try {
+      return { action, members: [await this.runItem(member, action)] }
+    } finally {
+      this.memberOperations.delete(operationKey)
+      this.changed()
+    }
+  }
+
+  private async runItem(
+    item: StartupGroupItem,
+    action: StartupGroupRunAction
+  ): Promise<StartupGroupRunMemberResult> {
+    const key = StartupGroup.itemKey(item)
+    try {
+      const adapter = await this.resolveItem(item)
+      if (!adapter) return { item, outcome: 'invalid' }
+      const state = await adapter.getState(item)
+      if (
+        state === 'invalid' ||
+        state === 'executing' ||
+        (action === 'start' && state === 'running') ||
+        (action === 'stop' && state === 'stopped')
+      ) {
+        return { item, outcome: state === 'invalid' ? 'invalid' : 'skipped' }
+      }
+      this.activeItems.add(key)
+      this.changed()
+      await adapter[action](item)
+      return { item, outcome: action === 'start' ? 'started' : 'stopped' }
+    } catch (error) {
+      return { item, outcome: 'failed', error: errorMessage(error) }
+    } finally {
+      if (this.activeItems.delete(key)) this.changed()
+    }
   }
 }

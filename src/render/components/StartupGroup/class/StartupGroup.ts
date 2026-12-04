@@ -77,7 +77,7 @@ export class StartupGroup implements StartupGroupData {
   }
 
   setMemberEnabled(item: StartupGroupItem, enabled: boolean) {
-    return this.runner.run({ ...this.toJSON(), items: [item] }, enabled ? 'start' : 'stop')
+    return this.runner.runMember(item, enabled ? 'start' : 'stop')
   }
 
   toJSON(): StartupGroupData {

@@ -64,6 +64,7 @@ export class StartupGroupManagerService {
   }
 
   getMemberState(item: StartupGroupItem): StartupGroupMemberState {
+    if (this.runner.isItemExecuting(item)) return 'executing'
     const resolved = this.resolveMember(item)
     if (!resolved) return 'invalid'
     if (resolved.type === 'service-version') {
@@ -123,8 +124,14 @@ export class StartupGroupManagerService {
     return group.items.some((item) => this.getMemberState(item) === 'executing')
   }
 
-  isMemberDisabled(group: StartupGroup, item: StartupGroupItem) {
-    return this.busy || this.isGroupExecuting(group) || this.getMemberState(item) === 'invalid'
+  isMemberDisabled(item: StartupGroupItem) {
+    if (this.loading || this.runner.isMemberBusy(item)) return true
+    const state = this.getMemberState(item)
+    if (state === 'invalid' || state === 'executing') return true
+    return (
+      item.type === 'service-version' &&
+      this.dependencies.getInstalled(this.installedModule(item)).some((version) => version.running)
+    )
   }
 
   async ensureSources(groups: StartupGroup[]) {
@@ -154,7 +161,7 @@ export class StartupGroupManagerService {
   }
 
   setMemberEnabled(group: StartupGroup, item: StartupGroupItem, enabled: boolean) {
-    if (this.busy) return Promise.resolve(undefined)
+    if (this.isMemberDisabled(item)) return Promise.resolve(undefined)
     return group.setMemberEnabled(item, enabled)
   }
 }

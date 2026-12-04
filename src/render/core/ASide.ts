@@ -55,12 +55,13 @@ export const AsideSetup = (flag: AllAppModule) => {
   })
 
   const serviceDisabled = computed(() => {
-    const a = !currentVersion?.value?.version
-    const installed = brewStore.module(flag).installed
-    const b = installed.length === 0
-    const c = installed.some((v) => v.running)
-    const d = !appStore.versionInitiated
-    return a || b || c || d
+    const module = brewStore.module(flag)
+    return (
+      !module.installedFetched ||
+      !currentVersion.value?.version ||
+      module.starting ||
+      module.installed.some((version) => version.running)
+    )
   })
 
   const serviceRunning = computed(() => {
@@ -91,7 +92,7 @@ export const AsideSetup = (flag: AllAppModule) => {
 
   const switchChange = () => {
     let promise: Promise<any> | null = null
-    if (!currentVersion?.value?.version) return
+    if (serviceDisabled.value) return
     const module = brewStore.module(flag)
     promise = serviceRunning?.value ? module.stop() : module.start()
     promise?.then((res) => {

@@ -32,7 +32,7 @@
           v-model="orderedGroups"
           item-key="id"
           handle=".startup-group-card-drag-handle"
-          class="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3"
+          class="flex flex-col gap-2"
           ghost-class="startup-group-card-ghost"
           :disabled="reordering || groups.length < 2"
           @end="persistGroupOrder"
@@ -186,8 +186,14 @@
 </script>
 
 <style scoped lang="scss">
-  .startup-group-main {
-    overflow: auto !important;
+  .startup-group-page {
+    min-width: 0;
+    overflow: hidden;
+
+    > .main-block {
+      min-height: 0;
+      padding-top: 8px;
+    }
   }
 
   :deep(.startup-group-card-ghost) {

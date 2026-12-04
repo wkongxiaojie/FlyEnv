@@ -1,96 +1,117 @@
 <template>
-  <el-card class="startup-group-card" shadow="hover">
-    <template #header>
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex min-w-0 items-center gap-2">
-          <yb-icon
-            v-if="reorderEnabled"
-            class="startup-group-card-drag-handle h-5 w-5 flex-shrink-0 cursor-grab text-zinc-400 active:cursor-grabbing"
-            :svg="import('@/svg/handle.svg?raw')"
-          />
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span
-                class="inline-block h-3 w-3 rounded-full"
-                :style="{ backgroundColor: group.color || '#409eff' }"
-              ></span>
-              <strong class="truncate text-base">{{ group.name }}</strong>
-            </div>
-            <div v-if="group.description" class="mt-1 truncate text-xs text-zinc-500">
-              {{ group.description }}
-            </div>
-          </div>
-        </div>
-        <el-switch
-          class="flex-shrink-0"
-          :model-value="groupRunning"
-          :disabled="groupDisabled"
-          :before-change="groupBeforeChange"
+  <section
+    class="min-w-0 rounded-md border border-[var(--el-border-color-light)] bg-[var(--el-bg-color)]"
+  >
+    <div class="flex min-h-[52px] items-center gap-2 px-3 py-1.5">
+      <yb-icon
+        v-if="reorderEnabled"
+        class="startup-group-card-drag-handle h-5 w-5 flex-shrink-0 cursor-grab text-zinc-400 active:cursor-grabbing"
+        :svg="import('@/svg/handle.svg?raw')"
+      />
+      <button
+        type="button"
+        class="flex min-w-0 flex-1 items-center gap-2 rounded text-left hover:text-[var(--el-color-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--el-color-primary)]"
+        :aria-expanded="expanded"
+        :aria-controls="detailsId"
+        @click="expanded = !expanded"
+      >
+        <el-icon class="shrink-0 text-zinc-500">
+          <ArrowDown v-if="expanded" />
+          <ArrowRight v-else />
+        </el-icon>
+        <span
+          class="h-2.5 w-2.5 shrink-0 rounded-full"
+          :style="{ backgroundColor: group.color || '#409eff' }"
+          aria-hidden="true"
+        ></span>
+        <strong class="max-w-[65%] shrink-0 truncate text-sm" :title="group.name">
+          {{ group.name }}
+        </strong>
+        <span class="min-w-0 truncate text-xs text-zinc-500" :title="memberSummary">
+          {{ memberSummary }}
+        </span>
+      </button>
+      <el-tooltip
+        v-if="isDefault"
+        :content="I18nT('common.startupGroup.defaultTooltip')"
+        placement="top"
+        :show-after="600"
+      >
+        <el-tag class="shrink-0" size="small" effect="plain">
+          {{ I18nT('common.startupGroup.default') }}
+        </el-tag>
+      </el-tooltip>
+      <el-switch
+        class="shrink-0"
+        :aria-label="group.name"
+        :model-value="groupRunning"
+        :disabled="groupDisabled"
+        :before-change="groupBeforeChange"
+      />
+      <el-dropdown class="shrink-0" trigger="click" @command="handleCommand">
+        <el-button
+          :icon="MoreFilled"
+          :aria-label="I18nT('common.startupGroup.actions', { name: group.name })"
+          size="small"
+          text
         />
-      </div>
-    </template>
-
-    <el-scrollbar v-if="group.items.length" height="248px">
-      <div class="flex flex-col gap-2 pr-2">
-        <div
-          v-for="item in group.items"
-          :key="item.id"
-          class="flex h-14 items-center justify-between gap-3 rounded border border-zinc-200 px-3 py-2 dark:border-zinc-700"
-        >
-          <div class="min-w-0 flex-1">
-            <div class="truncate text-sm font-medium">
-              {{ memberDisplayTitle(item) }}
-            </div>
-            <div class="mt-1 truncate text-xs text-zinc-500">
-              {{ memberPath(item) }}
-            </div>
-          </div>
-          <el-switch
-            :model-value="memberRunning(item)"
-            :disabled="StartupGroupManager.isMemberDisabled(group, item)"
-            :before-change="() => memberBeforeChange(item)"
-          />
-        </div>
-      </div>
-    </el-scrollbar>
-    <div v-else class="flex h-[248px] items-center text-sm text-zinc-400">
-      {{ I18nT('common.startupGroup.emptyMembers') }}
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item command="edit" :icon="Edit">
+              {{ I18nT('common.action.edit') }}
+            </el-dropdown-item>
+            <el-dropdown-item command="default" :disabled="defaultDisabled">
+              {{
+                I18nT(
+                  isDefault ? 'common.startupGroup.clearDefault' : 'common.startupGroup.setDefault'
+                )
+              }}
+            </el-dropdown-item>
+            <el-dropdown-item command="delete" :icon="Delete" divided>
+              {{ I18nT('common.action.delete') }}
+            </el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
     </div>
 
-    <template #footer>
-      <div class="flex items-center justify-between gap-3">
-        <el-tooltip
-          :content="I18nT('common.startupGroup.defaultTooltip')"
-          placement="top"
-          :show-after="600"
+    <div :id="detailsId" v-show="expanded" class="border-t border-[var(--el-border-color-light)]">
+      <template v-if="expanded">
+        <p
+          v-if="group.description"
+          class="whitespace-pre-wrap break-words px-4 py-2 text-xs text-zinc-500"
         >
-          <el-checkbox :model-value="isDefault" :disabled="defaultDisabled" @change="defaultChange">
-            {{ I18nT('common.startupGroup.default') }}
-          </el-checkbox>
-        </el-tooltip>
-        <div class="flex items-center gap-2">
-          <el-tooltip :content="I18nT('common.action.edit')" placement="top">
-            <el-button :icon="Edit" size="small" circle @click="emit('edit', group)" />
-          </el-tooltip>
-          <el-tooltip :content="I18nT('common.action.delete')" placement="top">
-            <el-button
-              :icon="Delete"
-              size="small"
-              circle
-              type="danger"
-              plain
-              @click="emit('delete', group)"
+          {{ group.description }}
+        </p>
+        <ul v-if="group.items.length" class="divide-y divide-[var(--el-border-color-lighter)]">
+          <li
+            v-for="item in group.items"
+            :key="item.id"
+            class="flex min-h-10 items-center justify-between gap-3 py-1 pl-9 pr-12"
+          >
+            <span class="min-w-0 truncate text-sm" :title="memberPath(item)">
+              {{ memberDisplayTitle(item) }}
+            </span>
+            <el-switch
+              class="shrink-0"
+              :aria-label="memberDisplayTitle(item)"
+              :model-value="memberRunning(item)"
+              :disabled="StartupGroupManager.isMemberDisabled(item)"
+              :before-change="() => memberBeforeChange(item)"
             />
-          </el-tooltip>
-        </div>
-      </div>
-    </template>
-  </el-card>
+          </li>
+        </ul>
+        <p v-else class="px-4 py-2 text-sm text-zinc-500">
+          {{ I18nT('common.startupGroup.emptyMembers') }}
+        </p>
+      </template>
+    </div>
+  </section>
 </template>
 
 <script lang="ts" setup>
-  import { Delete, Edit } from '@element-plus/icons-vue'
-  import { computed } from 'vue'
+  import { ArrowDown, ArrowRight, Delete, Edit, MoreFilled } from '@element-plus/icons-vue'
+  import { computed, ref, useId } from 'vue'
 
   import { I18nT } from '@lang/index'
   import { StartupGroup } from './class/StartupGroup'
@@ -111,6 +132,8 @@
     'default-change': [group: StartupGroup, enabled: boolean]
   }>()
 
+  const expanded = ref(false)
+  const detailsId = useId()
   const groupRunning = computed(() => StartupGroupManager.isGroupRunning(props.group))
   const groupDisabled = computed(
     () =>
@@ -123,7 +146,13 @@
   const memberPath = (item: StartupGroupItem) => StartupGroupManager.getMemberPath(item)
   const memberDisplayTitle = (item: StartupGroupItem) =>
     StartupGroupManager.getMemberDisplayTitle(item, I18nT('common.startupGroup.noRemark'))
+  const memberSummary = computed(
+    () =>
+      props.group.items.map(memberDisplayTitle).join(' / ') ||
+      I18nT('common.startupGroup.emptyMembers')
+  )
   const memberRunning = (item: StartupGroupItem) => StartupGroupManager.isMemberRunning(item)
+
   const groupBeforeChange = () => {
     emit('group-change', props.group, !groupRunning.value)
     return false
@@ -132,16 +161,18 @@
     emit('member-change', props.group, item, !memberRunning(item))
     return false
   }
-  const defaultChange = (value: string | number | boolean) =>
-    emit('default-change', props.group, value === true)
-</script>
 
-<style scoped lang="scss">
-  .startup-group-card {
-    height: 100%;
-
-    :deep(.el-card__body) {
-      min-height: 190px;
+  const handleCommand = (command: 'edit' | 'default' | 'delete') => {
+    switch (command) {
+      case 'edit':
+        emit('edit', props.group)
+        break
+      case 'default':
+        emit('default-change', props.group, !props.isDefault)
+        break
+      case 'delete':
+        emit('delete', props.group)
+        break
     }
   }
-</style>
+</script>

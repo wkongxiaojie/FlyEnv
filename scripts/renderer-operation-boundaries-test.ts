@@ -46,6 +46,26 @@ const actualDirectIpcIndexPages = walk(componentsDir)
   .sort()
 
 assert.deepEqual(actualDirectIpcIndexPages, legacyDirectIpcIndexPages)
+
+const startupGroupPageSource = readFileSync(
+  join(componentsDir, 'StartupGroup', 'Index.vue'),
+  'utf-8'
+)
+const startupGroupCardSource = readFileSync(
+  join(componentsDir, 'StartupGroup', 'GroupCard.vue'),
+  'utf-8'
+)
+const serviceAsideSource = readFileSync(join(root, 'src/render/core/ASide.ts'), 'utf-8')
+assert.match(serviceAsideSource, /!module\.installedFetched/)
+assert.match(serviceAsideSource, /module\.installed\.some\(\(version\) => version\.running\)/)
+assert.doesNotMatch(serviceAsideSource, /appStore\.versionInitiated/)
+assert.match(startupGroupCardSource, /StartupGroupManager\.isMemberDisabled\(item\)/)
+assert.match(startupGroupPageSource, /StartupGroupManager\.setGroupEnabled\(group, enabled\)/)
+assert.match(
+  startupGroupPageSource,
+  /StartupGroupManager\.setMemberEnabled\(group, item, enabled\)/
+)
+assert.doesNotMatch(startupGroupCardSource, /from\s+['"]@\/util\/IPC['"]/)
 assert.match(agentsSource, /## Module Boundaries and Operation Ownership/)
 assert.match(agentsSource, /UI state belongs to the mounted Vue component only/)
 assert.match(

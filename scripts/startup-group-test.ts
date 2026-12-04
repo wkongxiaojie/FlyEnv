@@ -97,11 +97,61 @@ const testRunner: StartupGroupRunnerContract = {
   revision: 0,
   getItemState: async () => 'stopped',
   getGroupState: async () => 'stopped',
-  run: async (_group, action) => ({ action, members: [] })
+  run: async (_group, action) => ({ action, members: [] }),
+  runMember: async (_item, action) => ({ action, members: [] })
 }
 
 function makeGroup(id: string, items: StartupGroupItem[]): StartupGroup {
   return new StartupGroupEntity({ id, name: id, items, createdAt: 1, updatedAt: 1 }, testRunner)
+}
+
+{
+  const nginx: StartupGroupItem = {
+    id: 'nginx',
+    type: 'service-version',
+    module: 'nginx',
+    versionBin: 'D:/nginx/1.28/nginx.exe',
+    versionPath: 'D:/nginx/1.28'
+  }
+  let markNginxStarted!: () => void
+  const nginxStarted = new Promise<void>((resolve) => {
+    markNginxStarted = resolve
+  })
+  let failNginx!: (error: Error) => void
+  const nginxResult = new Promise<void>((_, reject) => {
+    failNginx = reject
+  })
+  const calls: string[] = []
+  const runner = createStartupGroupRunner(() => ({
+    exists: async () => true,
+    getState: async () => 'stopped',
+    start: async (item) => {
+      calls.push(item.id)
+      if (item.id === nginx.id) {
+        markNginxStarted()
+        await nginxResult
+      }
+    },
+    stop: async () => {}
+  }))
+  const group = new StartupGroupEntity(makeGroup('web', [nginx, mysql]), runner)
+  const startingNginx = group.setMemberEnabled(nginx, true)
+  assert.equal(runner.isMemberBusy(nginx), true)
+  assert.equal(runner.isMemberBusy(mysql), false)
+  assert.equal(await runner.getItemState(nginx), 'executing')
+  assert.equal(await group.setMemberEnabled(nginx, true), undefined)
+  const otherNginx = { ...nginx, id: 'nginx-other', versionPath: 'D:/nginx/1.26' }
+  assert.equal(await group.setMemberEnabled(otherNginx, true), undefined)
+  await nginxStarted
+  assert.equal((await group.setMemberEnabled(mysql, true))?.members[0].outcome, 'started')
+  assert.deepEqual(calls, ['nginx', 'mysql'])
+  assert.equal(runner.executing, true)
+  await assert.rejects(group.start(), /already executing/)
+  failNginx(new Error('Nginx failed to start'))
+  assert.equal((await startingNginx)?.members[0].outcome, 'failed')
+  assert.equal(runner.executing, false)
+  assert.equal(runner.isMemberBusy(nginx), false)
+  assert.equal((await group.setMemberEnabled(otherNginx, true))?.members[0].outcome, 'started')
 }
 
 {
@@ -167,6 +217,7 @@ function makeGroup(id: string, items: StartupGroupItem[]): StartupGroup {
 {
   const calls: string[] = []
   const runner: StartupGroupRunnerContract = {
+    ...testRunner,
     executing: false,
     revision: 0,
     getItemState: async (item) => (item.id === 'mysql' ? 'running' : 'stopped'),
@@ -246,6 +297,7 @@ function makeGroup(id: string, items: StartupGroupItem[]): StartupGroup {
 {
   const writes: StartupGroupConfigData[] = []
   const storeRunner: StartupGroupRunnerContract = {
+    ...testRunner,
     executing: false,
     revision: 0,
     getItemState: async () => 'stopped',
@@ -1051,25 +1103,30 @@ function makeGroup(id: string, items: StartupGroupItem[]): StartupGroup {
     cardSource,
     /emit\('member-change', props\.group, item, !memberRunning\(item\)\)[\s\S]*?return false/
   )
-  assert.match(cardSource, /<el-checkbox/)
+  assert.match(cardSource, /const expanded = ref\(false\)/)
+  assert.match(cardSource, /:aria-expanded="expanded"/)
+  assert.match(cardSource, /v-show="expanded"/)
+  assert.match(cardSource, /memberSummary/)
+  assert.match(cardSource, /<el-dropdown[^>]*trigger="click"/)
+  assert.match(cardSource, /command="default" :disabled="defaultDisabled"/)
+  assert.match(cardSource, /emit\('default-change', props\.group, !props\.isDefault\)/)
   assert.match(cardSource, /:icon="Edit"/)
   assert.match(cardSource, /:icon="Delete"/)
   assert.match(cardSource, /size="small"/)
   assert.match(cardSource, /<el-tooltip/)
-  assert.match(cardSource, /<el-scrollbar[^>]*height="248px"/)
-  assert.match(cardSource, /class="flex h-14 items-center/)
+  assert.doesNotMatch(cardSource, /<el-scrollbar|248px/)
   assert.match(cardSource, /StartupGroupManager\.getMemberDisplayTitle/)
   assert.match(cardSource, /memberDisplayTitle/)
   assert.match(cardSource, /memberPath\(item\)/)
-  assert.match(cardSource, /h-\[248px\]/)
-  assert.doesNotMatch(cardSource, /<el-tag/)
+  assert.match(cardSource, /<el-tag[^>]*size="small"/)
   assert.doesNotMatch(cardSource, /common\.action\.start/)
   assert.doesNotMatch(cardSource, /common\.action\.stop/)
   assert.match(
     cardSource,
     /<el-tooltip[^>]*:content="I18nT\('common\.startupGroup\.defaultTooltip'\)"/
   )
-  assert.match(cardSource, /<el-checkbox[^>]*:model-value="isDefault"/)
+  assert.match(indexSource, /<draggable[^>]*class="flex flex-col gap-2"/)
+  assert.equal(indexSource.match(/<el-scrollbar\b/g)?.length, 1)
   assert.match(startupGroupAsideSource, /StartupGroupManager\.isAnyGroupRunning/)
   assert.match(startupGroupAsideSource, /StartupGroupManager\.ensureSources/)
   assert.match(startupGroupAsideSource, /:class="\{ run: startupGroupRunning \}"/)
@@ -1129,7 +1186,7 @@ function makeGroup(id: string, items: StartupGroupItem[]): StartupGroup {
   assert.match(setupModuleSource, /:item="consoleItem"/)
   assert.match(
     moduleCoreSource,
-    /if \(Object\.prototype\.hasOwnProperty\.call\(versions, this\.typeFlag\)\) \{[\s\S]*?await this\.applyInstalledVersions\(versions\[this\.typeFlag\] \?\? \[\]\)[\s\S]*?\} else \{[\s\S]*?this\.installedFetched = true[\s\S]*?this\.fetchInstalleding = false[\s\S]*?\}/
+    /let fetched = false[\s\S]*?if \(Object\.prototype\.hasOwnProperty\.call\(versions, this\.typeFlag\)\) \{\s*await this\.applyInstalledVersions\(versions\[this\.typeFlag\] \?\? \[\]\)\s*fetched = true[\s\S]*?this\._settleFetchInstalled\(resolve, fetched\)/
   )
   assert.doesNotMatch(moduleCoreSource, /ModuleStartOptions|ModuleStopOptions/)
   assert.doesNotMatch(installedItemSource, /exactTarget|startServiceExact|stopServiceExact/)

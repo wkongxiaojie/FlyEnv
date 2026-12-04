@@ -69,11 +69,15 @@ export type StartupGroupRunResult = {
 }
 
 export interface StartupGroupRunnerContract {
-  executing: boolean
+  readonly executing: boolean
   revision: number
   getItemState(item: StartupGroupItem): Promise<StartupGroupMemberState>
   getGroupState(group: StartupGroupData): Promise<StartupGroupCardState>
   run(group: StartupGroupData, action: StartupGroupRunAction): Promise<StartupGroupRunResult>
+  runMember(
+    item: StartupGroupItem,
+    action: StartupGroupRunAction
+  ): Promise<StartupGroupRunResult | undefined>
 }
 
 export type StartupGroupHideStopResult = {
