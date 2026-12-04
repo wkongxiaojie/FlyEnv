@@ -2,6 +2,12 @@
 
 All notable changes to FlyEnv will be documented in this file.
 
+## [4.18.6] - 2026-12-04
+
+- Show startup groups in a compact, collapsible list with service summaries and an actions menu.
+- Allow independent services to start and stop concurrently, while preserving configured whole-group order.
+- Enable individual sidebar switches as soon as their own installed versions are ready.
+
 ## [4.18.5] - 2026-09-18
 
 # **FlyEnv v4.18.5 Update Release Notes**
