@@ -4,7 +4,7 @@ import AfterSign from '../build/afterSign'
 const conf: Configuration = {
   productName: 'FlyEnv',
   executableName: 'FlyEnv',
-  buildVersion: '4.18.6',
+  buildVersion: '4.18.7',
   electronVersion: '39.8.10',
   appId: 'com.wkongxiaojie.flyenv',
   asar: true,

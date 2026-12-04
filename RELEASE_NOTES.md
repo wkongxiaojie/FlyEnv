@@ -2,6 +2,12 @@
 
 All notable changes to FlyEnv will be documented in this file.
 
+## [4.18.7] - 2026-12-04
+
+- Download GitHub Release updates in FlyEnv and show progress without opening the browser.
+- Verify installer size and SHA-512 before offering installation.
+- Ask the user to close FlyEnv and launch the installer only after the app has exited.
+
 ## [4.18.6] - 2026-12-04
 
 - Show startup groups in a compact, collapsible list with service summaries and an actions menu.
