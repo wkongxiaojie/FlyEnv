@@ -2,6 +2,11 @@
 
 All notable changes to FlyEnv will be documented in this file.
 
+## [4.18.9] - 2026-12-04
+
+- Fix Windows in-app updates so the installer launcher confirms it is ready before FlyEnv quits and opens the installer after FlyEnv has exited.
+- Open the downloaded installer location if the launcher cannot complete the handoff.
+
 ## [4.18.8] - 2026-12-04
 
 - Verify the last selected service executable at launch so individual sidebar switches can become available while installed versions are scanned in the background.
