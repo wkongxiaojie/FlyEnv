@@ -162,7 +162,7 @@ const load = new Function(
 )
 load(loaded, (name: string) => dependencies[name] ?? {}, { Server: { DataDirectoryReady: true } })
 const createModule = () => {
-  const service = reactive(new loaded.exports.Module()) as Module
+  const service = reactive(new loaded.exports.Module()) as unknown as Module
   service.typeFlag = 'nginx'
   return service
 }

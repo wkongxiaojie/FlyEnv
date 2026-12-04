@@ -107,7 +107,7 @@ export class Module {
   }
 
   private createInstalledItem(item: SoftInstalled): ModuleInstalledItem {
-    const installedItem = reactive(new ModuleInstalledItem(item)) as ModuleInstalledItem
+    const installedItem = reactive(new ModuleInstalledItem(item)) as unknown as ModuleInstalledItem
     installedItem.typeFlag = this.typeFlag
     installedItem.start = installedItem.start.bind(installedItem)
     installedItem.stop = installedItem.stop.bind(installedItem)
