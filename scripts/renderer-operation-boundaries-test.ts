@@ -50,11 +50,21 @@ assert.deepEqual(actualDirectIpcIndexPages, legacyDirectIpcIndexPages)
 const updateController = readFileSync(join(componentsDir, 'About/AppUpdate.ts'), 'utf-8')
 const updateDialog = readFileSync(join(componentsDir, 'About/AppUpdateDialog.vue'), 'utf-8')
 const updateMain = readFileSync(join(root, 'src/main/core/app-update/index.ts'), 'utf-8')
-assert.match(updateMain, /await startInstallerAfterExit\(downloaded\.path\)[\s\S]*?app\.quit\(\)/)
+assert.match(
+  updateMain,
+  /await verifyPackage\(downloaded\.path, candidate\)[\s\S]*?await shell\.openPath\(downloaded\.path\)/
+)
+assert.match(updateMain, /if \(this\.busy\) throw/)
 assert.match(updateMain, /shell\.showItemInFolder\(downloaded\.path\)/)
+assert.doesNotMatch(updateMain, /app\.(?:quit|exit)\(|dialog\.showMessageBox\(/)
 assert.match(updateController, /reactiveBind\(new AppUpdateController\(\)\)/)
 assert.match(updateController, /if \(response\.code === 200\)[\s\S]*?return[\s\S]*?IPC\.off\(key\)/)
 assert.match(updateController, /if \(this\.phase !== 'available'\) return/)
+assert.match(updateController, /if \(this\.phase !== 'ready'\) return\s*this\.phase = 'launching'/)
+assert.match(
+  updateController,
+  /await this\.request\(AppUpdateCommands\.install\)\s*this\.phase = 'ready'\s*this\.visible = false/
+)
 assert.doesNotMatch(updateDialog, /from\s+['"]@\/util\/IPC['"]/)
 
 const startupGroupPageSource = readFileSync(

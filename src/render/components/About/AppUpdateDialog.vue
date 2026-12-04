@@ -4,8 +4,6 @@
     :title="I18nT('update.checkForUpdates')"
     width="min(460px, calc(100vw - 32px))"
     :close-on-click-modal="false"
-    :show-close="AppUpdate.phase !== 'closing'"
-    :close-on-press-escape="AppUpdate.phase !== 'closing'"
   >
     <div class="flex flex-col gap-3" aria-live="polite">
       <strong v-if="AppUpdate.version">FlyEnv {{ AppUpdate.version }}</strong>
@@ -25,7 +23,7 @@
     </div>
 
     <template #footer>
-      <el-button v-if="AppUpdate.phase !== 'closing'" @click="AppUpdate.visible = false">
+      <el-button @click="AppUpdate.visible = false">
         {{ I18nT('update.dismiss') }}
       </el-button>
       <el-button v-if="AppUpdate.phase === 'available'" text @click="showReleaseNotes">
@@ -62,8 +60,7 @@
     downloading: 'update.downloading',
     verifying: 'update.verifying',
     ready: 'update.verified',
-    confirming: 'update.closeToInstall',
-    closing: 'update.closing'
+    launching: 'update.launchingInstaller'
   }
   const status = computed(() => {
     const key = statusKeys[AppUpdate.phase]

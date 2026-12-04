@@ -11,8 +11,6 @@
   "verifying": "正在校验安装包…",
   "verified": "安装包已校验，可以安装。",
   "installUpdate": "安装更新",
-  "closeToInstall": "点击「关闭并安装」后，FlyEnv 会自动退出，再打开安装程序。",
-  "closeAndInstall": "关闭并安装",
-  "closing": "正在关闭 FlyEnv，退出后将启动安装程序。",
+  "launchingInstaller": "正在打开安装程序…",
   "dismiss": "关闭"
 }

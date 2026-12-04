@@ -16,8 +16,7 @@ type Phase =
   | 'downloading'
   | 'verifying'
   | 'ready'
-  | 'confirming'
-  | 'closing'
+  | 'launching'
 
 class AppUpdateController {
   visible = false
@@ -75,11 +74,12 @@ class AppUpdateController {
 
   async install() {
     if (this.phase !== 'ready') return
-    this.phase = 'confirming'
+    this.phase = 'launching'
     this.error = ''
     try {
-      const result = await this.request(AppUpdateCommands.install)
-      this.phase = result.cancelled ? 'ready' : 'closing'
+      await this.request(AppUpdateCommands.install)
+      this.phase = 'ready'
+      this.visible = false
     } catch (error) {
       this.phase = 'available'
       this.error = (error as Error).message

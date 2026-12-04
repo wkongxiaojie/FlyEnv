@@ -8,7 +8,7 @@ export type AppUpdateCommand = (typeof AppUpdateCommands)[keyof typeof AppUpdate
 
 export type AppUpdateProgress = { stage: 'downloading'; percent: number } | { stage: 'verifying' }
 
-export type AppUpdateResult = { version?: string; ready?: boolean; cancelled?: boolean }
+export type AppUpdateResult = { version?: string; ready?: boolean }
 
 export type AppUpdateReply =
   | { code: 200; data: AppUpdateProgress }

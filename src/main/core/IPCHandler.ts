@@ -125,7 +125,7 @@ export default class IPCHandler extends EventEmitter {
           this.deps.serverManager.setProxy()
           import('./app-update')
             .then(async ({ default: updater }) => {
-              const data = await updater.run(request, window, (progress) =>
+              const data = await updater.run(request, (progress) =>
                 this.sendToMainWindow(request, key, { code: 200, data: progress })
               )
               this.sendToMainWindow(request, key, { code: 0, data })

@@ -11,8 +11,6 @@
   "verifying": "正在驗證安裝套件…",
   "verified": "安裝套件已驗證，可以安裝。",
   "installUpdate": "安裝更新",
-  "closeToInstall": "FlyEnv 正在執行。是否關閉 FlyEnv 後啟動安裝程式？",
-  "closeAndInstall": "關閉並安裝",
-  "closing": "正在關閉 FlyEnv，結束後將啟動安裝程式。",
+  "launchingInstaller": "正在開啟安裝程式…",
   "dismiss": "關閉"
 }

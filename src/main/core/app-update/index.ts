@@ -1,11 +1,10 @@
-import { app, dialog, shell, type BrowserWindow } from 'electron'
+import { app, shell } from 'electron'
 import axios from 'axios'
 import YAML from 'yamljs'
 import { existsSync } from 'node:fs'
 import { mkdtemp, rename, rm, rmdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
-import { I18nT } from '@lang/runtime'
 import {
   AppUpdateCommands,
   type AppUpdateCommand,
@@ -21,25 +20,22 @@ import {
   verifyPackage,
   type UpdatePackage
 } from './Package'
-import { startInstallerAfterExit } from './Install'
 
 class AppUpdate {
   private candidate?: UpdatePackage
   private downloaded?: { path: string; directory: string }
   private busy = false
-  private installationScheduled = false
 
   async run(
     command: AppUpdateCommand,
-    window: BrowserWindow,
     report: (progress: AppUpdateProgress) => void
   ): Promise<AppUpdateResult> {
-    if (this.busy || this.installationScheduled) throw new Error('An update is already in progress')
+    if (this.busy) throw new Error('An update is already in progress')
     this.busy = true
     try {
       if (command === AppUpdateCommands.check) return await this.check()
       if (command === AppUpdateCommands.download) return await this.download(report)
-      return await this.install(window)
+      return await this.install()
     } finally {
       this.busy = false
     }
@@ -93,22 +89,11 @@ class AppUpdate {
     }
   }
 
-  private async install(window: BrowserWindow): Promise<AppUpdateResult> {
+  private async install(): Promise<AppUpdateResult> {
     const candidate = this.candidate
     const downloaded = this.downloaded
     if (!candidate || !downloaded)
       throw new Error('Download and verify the update before installing')
-
-    // This command is handled by the running FlyEnv instance.
-    const { response } = await dialog.showMessageBox(window, {
-      type: 'warning',
-      title: I18nT('update.installUpdate'),
-      message: I18nT('update.closeToInstall'),
-      buttons: [I18nT('base.cancel'), I18nT('update.closeAndInstall')],
-      defaultId: 1,
-      cancelId: 0
-    })
-    if (response !== 1) return { cancelled: true }
 
     try {
       await verifyPackage(downloaded.path, candidate)
@@ -120,13 +105,12 @@ class AppUpdate {
     }
 
     try {
-      await startInstallerAfterExit(downloaded.path)
+      const error = await shell.openPath(downloaded.path)
+      if (error) throw new Error(error)
     } catch (error) {
       shell.showItemInFolder(downloaded.path)
       throw error
     }
-    this.installationScheduled = true
-    setImmediate(() => app.quit())
     return {}
   }
 }
